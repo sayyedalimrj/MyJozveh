@@ -5,8 +5,14 @@ import sys
 import json
 import math
 import sqlite3
+import gzip
+import shutil
+import tempfile
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import quote
+
+import requests
 
 from PySide6.QtCore import Qt, QThread, Signal, QSettings
 from PySide6.QtWidgets import (
@@ -21,7 +27,7 @@ from media_transcribe import decode_audio, find_ffmpeg
 from subtitle_srt import words_text, SubtitleSettings, build_subtitles, render_srt, format_timestamp
 
 APP_NAME = "MyJozveh"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 APP_DATA = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / APP_NAME
 APP_DATA.mkdir(parents=True, exist_ok=True)
 DB_PATH = APP_DATA / "library.sqlite3"
@@ -40,11 +46,25 @@ MEDIA_FILTER = (
 )
 
 MODEL_OPTIONS = {
+    "shenava-rizeh-v1.6": {
+        "label": "Shenava Rizeh v1.6 · ~34 MB",
+        "kind": "tinyasr",
+        "repo_id": "Reza2kn/Shenava-Rizeh-v1.6",
+        "size": "حدود ۳۴ مگابایت",
+        "description": "مدل فارسی ۴ بیتی و جدیدتر؛ انتخاب پیشنهادی"
+    },
+    "shenava-rizeh-v1.5": {
+        "label": "Shenava Rizeh v1.5 · ~34 MB",
+        "kind": "tinyasr",
+        "repo_id": "Reza2kn/Shenava-Rizeh-v1.5",
+        "size": "حدود ۳۴ مگابایت",
+        "description": "نسخه قبلی Shenava برای مقایسه خروجی"
+    },
     "tinyasr-fa": {
-        "label": "TinyASR فارسی · 28.7 MiB",
+        "label": "TinyASR en-fa · 28.7 MiB",
         "kind": "tinyasr",
         "size": "۲۸٫۷ مگابایت",
-        "description": "مدل سبک مخصوص فارسی و انگلیسی؛ انتخاب پیش‌فرض"
+        "description": "مدل اصلی فارسی و انگلیسی TinyASR / تلگرام"
     },
     "whisper-tiny": {
         "label": "Whisper Tiny · ~75.5 MB",
@@ -65,9 +85,86 @@ MODEL_OPTIONS = {
         "kind": "whisper",
         "size": "حدود ۴۸۶ مگابایت",
         "model": "small",
-        "description": "چندزبانه؛ بزرگ‌ترین گزینه این برنامه، زیر ۵۰۰ مگابایت"
+        "description": "بزرگ‌ترین گزینه این برنامه زیر ۵۰۰ مگابایت"
     }
 }
+
+def download_hf_tzf(model_key, repo_id, progress):
+    """Download only the compatible TinyASR TZF model file from a Hugging Face repository.
+
+    The repository may contain large training/export assets. The app discovers and downloads only a .tzf file,
+    never the full repository snapshot.
+    """
+    core.MODELS.mkdir(parents=True, exist_ok=True)
+    dest = core.MODELS / f"{model_key}.tzf"
+    if core.valid_model(dest):
+        progress(1.0, f"{model_key}: already downloaded")
+        return dest
+
+    tree_url = f"https://huggingface.co/api/models/{repo_id}/tree/main?recursive=true&expand=false"
+    response = requests.get(tree_url, timeout=(20, 60))
+    response.raise_for_status()
+    entries = response.json()
+    candidates = [
+        item for item in entries
+        if item.get("type") == "file"
+        and str(item.get("path", "")).lower().endswith((".tzf", ".tzf.gz"))
+    ]
+    if not candidates:
+        raise RuntimeError(
+            f"No TinyASR .tzf weights were found in {repo_id}. "
+            "The model repository may have changed its export format."
+        )
+
+    expected_names = {f"{model_key}.tzf", f"{model_key}.tzf.gz"}
+
+    def rank(item):
+        path = str(item.get("path", ""))
+        name = Path(path).name.lower()
+        exact = name in expected_names
+        root_file = "/" not in path
+        training_asset = any(token in path.lower() for token in ("training", "checkpoint", "archive"))
+        return (0 if exact else 1, 0 if root_file else 1, 1 if training_asset else 0, -int(item.get("size", 0)))
+
+    selected = sorted(candidates, key=rank)[0]
+    source_path = str(selected["path"])
+    source_url = f"https://huggingface.co/{repo_id}/resolve/main/{quote(source_path, safe='/')}"
+    part = dest.with_suffix(dest.suffix + ".part")
+    unpacked = dest.with_suffix(dest.suffix + ".unpacking")
+
+    try:
+        with requests.get(source_url, stream=True, timeout=(20, 180)) as download:
+            download.raise_for_status()
+            total = int(download.headers.get("Content-Length", selected.get("size", 0)) or 0)
+            done = 0
+            with part.open("wb") as target:
+                for block in download.iter_content(256 * 1024):
+                    if block:
+                        target.write(block)
+                        done += len(block)
+                        fraction = min(done / total, 1.0) if total else 0.0
+                        progress(fraction, f"Downloading {model_key}: {done / 1048576:.1f} MiB")
+
+        with part.open("rb") as source:
+            compressed = source.read(2) == b"\x1f\x8b"
+        if compressed or source_path.lower().endswith(".gz"):
+            with gzip.open(part, "rb") as source, unpacked.open("wb") as target:
+                shutil.copyfileobj(source, target)
+        else:
+            part.replace(unpacked)
+
+        if not core.valid_model(unpacked, dest.name):
+            raise RuntimeError(
+                f"The downloaded file from {repo_id} is not a valid TinyASR TZF model. "
+                "Refusing to load an incompatible file."
+            )
+        unpacked.replace(dest)
+        progress(1.0, f"{model_key}: ready")
+        return dest
+    finally:
+        part.unlink(missing_ok=True)
+        unpacked.unlink(missing_ok=True)
+
 
 STATUS_FA = {
     "queued": "در صف",
@@ -300,15 +397,20 @@ class QueueRunner(QThread):
                 "موتور TinyASR در بسته پیدا نشد. نسخه Portable کامل را از بخش Releases استخراج کن."
             )
 
-        self.status.emit("در حال آماده‌سازی مدل فارسی TinyASR (حدود ۳۰ مگابایت)")
+        option = MODEL_OPTIONS[self.model_key]
+        self.status.emit(f"در حال آماده‌سازی {option['label']}")
         first_id = self.job_ids[0] if self.job_ids else 0
 
         def download_progress(fraction, message):
             self.progress.emit(first_id, float(fraction), str(message))
 
-        core.fetch_model("en-fa.tzf", download_progress)
+        if option.get("repo_id"):
+            model_path = download_hf_tzf(self.model_key, option["repo_id"], download_progress)
+        else:
+            model_path = core.fetch_model("en-fa.tzf", download_progress)
+
         core.fetch_model("silero_vad.onnx", download_progress)
-        engine = core.Engine(core.MODELS / "en-fa.tzf", self.threads)
+        engine = core.Engine(model_path, self.threads)
 
         try:
             for job_id in self.job_ids:
@@ -487,7 +589,7 @@ class MainWindow(QMainWindow):
         self.model_combo = QComboBox()
         for key, option in MODEL_OPTIONS.items():
             self.model_combo.addItem(option["label"], key)
-        saved_model = self.settings.value("model", "tinyasr-fa")
+        saved_model = self.settings.value("model", "shenava-rizeh-v1.6")
         idx = self.model_combo.findData(saved_model)
         self.model_combo.setCurrentIndex(max(0, idx))
         self.model_combo.currentIndexChanged.connect(self.update_model_info)

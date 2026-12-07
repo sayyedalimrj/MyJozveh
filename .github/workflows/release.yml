@@ -9,6 +9,8 @@ on:
       - 'media_transcribe.py'
       - 'requirements.txt'
       - 'tools/build_engine.py'
+      - 'tools/check_shenava_model.py'
+      - 'README.md'
       - '.github/workflows/release.yml'
   workflow_dispatch:
 
@@ -36,6 +38,9 @@ jobs:
 
       - name: Check Python source
         run: python -m compileall -q app.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
+
+      - name: Verify the compact Shenava TZF exports are available
+        run: python tools/check_shenava_model.py
 
       - name: Build portable desktop application
         run: >
@@ -74,10 +79,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v2.0.0"
+          $tag = "v2.1.0"
           gh release view $tag --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag "dist/MyJozveh-Windows-x64.zip" "dist/SHA256SUMS.txt" --clobber --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create $tag "dist/MyJozveh-Windows-x64.zip" "dist/SHA256SUMS.txt" --title "MyJozveh 2.0.0 - Windows Portable" --notes "MyJozveh offline Persian lecture transcription. Includes the TinyASR native engine. Models are downloaded separately on first use; no multi-gigabyte model is bundled." --target $env:GITHUB_SHA --latest --repo $env:GITHUB_REPOSITORY
+            gh release create $tag "dist/MyJozveh-Windows-x64.zip" "dist/SHA256SUMS.txt" --title "MyJozveh 2.1.0 - Shenava Rizeh" --notes "MyJozveh offline Persian lecture transcription. Adds Shenava Rizeh v1.6 and v1.5 (TinyASR TZF, ~34 MB each), keeps the original TinyASR and compact multilingual Whisper choices. Models are downloaded separately; no multi-gigabyte model is bundled." --target $env:GITHUB_SHA --latest --repo $env:GITHUB_REPOSITORY
           }
