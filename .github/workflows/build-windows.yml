@@ -1,0 +1,27 @@
+name: Build MyJozveh Windows portable
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app.py','requirements.txt','.github/workflows/build-windows.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - name: Build Windows app
+        run: python -m PyInstaller --noconfirm --clean --windowed --name MyJozveh --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all tokenizers --collect-all huggingface_hub --collect-all docx --hidden-import=ctranslate2 --hidden-import=av app.py
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path dist\MyJozveh\* -DestinationPath MyJozveh-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyJozveh-Windows-x64
+          path: MyJozveh-Windows-x64.zip
+          retention-days: 30
