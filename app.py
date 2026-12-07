@@ -92,7 +92,7 @@ class Window(QMainWindow):
  def on_progress(self,j,p):
   self.jid=j; self.refresh(); self.select(self.list.currentRow())
  def on_done(self):
-  self.start.setEnabled(True); self.refresh()
+  self.start.setEnabled(True); self.stop.setEnabled(True); self.refresh()
  def text_of(self,r):
   out=[]
   for s in json.loads(r["segments"]):out.append(f"[{ts(s['start'])} - {ts(s['end'])}] {s['text']}")
