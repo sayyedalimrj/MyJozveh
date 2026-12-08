@@ -6,6 +6,7 @@ on:
       - 'app.py'
       - 'transcript_text.py'
       - 'test_transcript_text.py'
+      - 'test_ui_smoke.py'
       - 'db_migration.py'
       - 'test_db_migration.py'
       - 'tinyasr_core.py'
@@ -45,10 +46,10 @@ jobs:
         run: python -m pip install -r requirements.txt pyinstaller
 
       - name: Check Python source
-        run: python -m compileall -q app.py transcript_text.py test_transcript_text.py test_db_migration.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
+        run: python -m compileall -q app.py transcript_text.py test_transcript_text.py test_db_migration.py test_ui_smoke.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
 
       - name: Test database migrations before packaging
-        run: python -m unittest -v test_db_migration test_transcript_text
+        run: python -m unittest -v test_db_migration test_transcript_text test_ui_smoke
 
       - name: Verify the compact Shenava TZF exports are available
         run: python tools/check_shenava_model.py
