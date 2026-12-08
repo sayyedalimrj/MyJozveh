@@ -21,6 +21,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: myjozveh-release
+  cancel-in-progress: true
+
 jobs:
   build-and-release:
     runs-on: windows-latest
@@ -41,7 +45,7 @@ jobs:
         run: python -m pip install -r requirements.txt pyinstaller
 
       - name: Check Python source
-        run: python -m compileall -q app.py transcript_text.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
+        run: python -m compileall -q app.py transcript_text.py test_transcript_text.py test_db_migration.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
 
       - name: Test database migrations before packaging
         run: python -m unittest -v test_db_migration test_transcript_text
@@ -81,7 +85,22 @@ jobs:
           $hash = (Get-FileHash "dist/MyJozveh-Windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
           "$hash  MyJozveh-Windows-x64.zip" | Set-Content "dist/SHA256SUMS.txt"
 
+      - name: Check that this is still the latest main commit
+        id: latest_commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $latest = gh api "repos/$env:GITHUB_REPOSITORY/commits/main" --jq .sha
+          if ($latest -eq $env:GITHUB_SHA) {
+            "is_latest=true" | Add-Content $env:GITHUB_OUTPUT
+          } else {
+            "is_latest=false" | Add-Content $env:GITHUB_OUTPUT
+            Write-Host "A newer commit is already on main; this build will not publish a stale release."
+          }
+
       - name: Publish files to GitHub Releases (not Actions artifacts)
+        if: steps.latest_commit.outputs.is_latest == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
