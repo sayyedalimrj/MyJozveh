@@ -1,68 +1,66 @@
-# MyJozveh 2.1.1 | جزوه‌یار صوتی
+# MyJozveh 2.2.0
 
-نرم‌افزار دسکتاپ ویندوز برای تبدیل دسته‌ای فایل‌های صوتی و ویدیویی فارسی به متن پیوسته، همراه با صف چندجلسه‌ای، زمان‌بندی واقعی مدل و خروجی Word / TXT / SRT.
+A Windows desktop application for local Persian lecture transcription. It manages multiple sessions and recordings, produces one clean continuous transcript, and keeps subtitle timing in separate SRT files.
 
-## اصلاح نسخه 2.1.1
+## User interface
 
-دیتابیس نسخه ۱ هنگام اولین اجرا به ساختار جدید منتقل می‌شود؛ قبل از تغییر یک نسخه پشتیبان SQLite با پسوند .bak ساخته می‌شود. مدل‌ها و خروجی‌های موجود حذف نمی‌شوند.
+- English interface with a left-to-right desktop layout.
+- Clean transcript preview: no generated timestamps or word timing metadata.
+- TXT and Word exports contain transcript text only.
+- SRT subtitles are exported separately using timing returned by the recognition engine.
+- Multiple sessions, batch queue, saved progress, and local SQLite storage.
+- Drag and drop audio/video files into the workspace.
 
-## مدل‌های قابل انتخاب (بدون مدل چندگیگابایتی)
+## Model choices
 
-| مدل | دانلود تقریبی | توضیح |
+Only the selected model is downloaded on first use. No model is bundled in the portable ZIP.
+
+| Model | Approx. download | Notes |
 |---|---:|---|
-| **Shenava Rizeh v1.6** | **34 MB** | مدل فارسی ۶۰M پارامتری Zipformer2، وزن ۴ بیتی؛ انتخاب پیش‌فرض |
-| Shenava Rizeh v1.5 | 34 MB | نسخه قبلی Shenava برای مقایسه |
-| TinyASR en-fa | 28.7 MiB | مدل اصلی فارسی/انگلیسی TinyASR |
-| Whisper Tiny multilingual | 75.5 MB | سبک‌تر و سریع |
-| Whisper Base multilingual | 145 MB | گزینه متعادل |
-| Whisper Small multilingual | 486 MB | بزرگ‌ترین گزینه برنامه، زیر ۵۰۰ مگابایت |
+| Shenava Rizeh v1.6 | 34 MB | Persian-focused, 4-bit TinyASR model |
+| Shenava Rizeh v1.5 | 34 MB | Previous Persian Shenava release |
+| TinyASR en-fa | 28.7 MiB | Compact Persian / English on-device model |
+| Whisper Tiny | 75.5 MB | Multilingual |
+| Whisper Base | 145 MB | Multilingual |
+| Whisper Small | 488 MB | Multilingual |
+| Whisper Medium | 1.53 GB | Multilingual, more CPU intensive |
+| Whisper Large-v3 Turbo | 1.62 GB | Multilingual, optimized for faster inference |
+| Whisper Large-v3 | 3.09 GB | Multilingual, highest-capacity option |
 
-فقط مدل انتخاب‌شده دانلود می‌شود. هیچ مدل چندگیگابایتی در بسته یا فهرست انتخاب وجود ندارد. مدل‌های Shenava از مخزن Hugging Face به‌صورت خودکار شناسایی می‌شوند و فقط فایل وزن سازگار TZF دریافت می‌شود؛ فایل‌های آموزشی و خروجی‌های دیگر مخزن دانلود نمی‌شوند.
+Whisper runs locally on CPU with CTranslate2 INT8. Large models can be slow and memory intensive on CPU. Model sizes are approximate download sizes and may change with upstream repositories.
 
-**چرا Shenava Rizeh v1.6؟** این مدل یک fine-tune فارسی از خانواده TinyASR است؛ وزن‌های ۴ بیتی آن حدود ۳۴ مگابایت است و روی CPU اجرا می‌شود. طبق توضیحات منتشرشده توسط سازنده، نسخه ۱.۶ با میانگین‌گیری ۵۰/۵۰ از v1.5 و fine-tune تکمیلی روی داده‌های فارسی بیشتر ساخته شده و بهبود ویژه‌ای در شعر و recitation دارد، در حالی که هدف حفظ عملکرد گفتار روزمره است.
+The English-only Distil Whisper large-v3 model is not listed because this application is designed for Persian transcription. faster-whisper 1.2.1 provides the multilingual large-v3, large-v3-turbo, and medium model names used here.
 
-نکته دقت: مدل زبان KenLM اختیاری Shenava در این نسخه فعال نشده است؛ برنامه از وزن اصلی TZF استفاده می‌کند. بنابراین نتایج بنچمارک نسخه «با LM» را نباید به خروجی فعلی برنامه نسبت داد. برای انتخاب منصفانه، مدل‌ها را روی چند فایل صوتی واقعی خودتان با تنظیمات یکسان مقایسه کنید.
+## Transcripts and timestamps
 
-## قابلیت‌ها
+The transcript preview, TXT export, and Word export contain plain recognized text only. They do not include generated segment or word timestamps. Session exports join all recordings into one clean document without inserting filenames between transcript sections.
 
-- پردازش محلی روی CPU؛ بدون CUDA و بدون نصب Python روی کامپیوتر مقصد.
-- TinyASR و Shenava با موتور بومی Rust که هنگام ساخت نسخه ویندوز داخل بسته قرار می‌گیرد.
-- Whisper Tiny / Base / Small با faster-whisper و محاسبات CPU با INT8.
-- انتخاب Beam 4 / 8 / 12 و تعداد رشته‌های CPU.
-- افزودن چند فایل صوتی یا ویدیویی به یک جلسه و ساخت جلسه‌های متعدد.
-- صف پایدار SQLite؛ با بستن برنامه، جلسه‌ها و متن‌های ذخیره‌شده باقی می‌مانند.
-- خروجی متن پیوسته هر فایل و کل جلسه در TXT و Word.
-- خروجی SRT جداگانه برای هر فایل.
-- پشتیبانی از MP3، WAV، M4A، AAC، OGG، OPUS، FLAC، MP4، MKV، MOV، AVI، WEBM و فرمت‌های قابل‌خواندن توسط FFmpeg.
+SRT is a separate export. It uses word or segment timestamps returned by the recognition engine. If the engine does not return valid timing, the app does not invent timestamps.
 
-## زمان‌بندی: بدون زمان‌سازی مصنوعی
+## Run
 
-MyJozveh زمان‌های شروع و پایان کلمات را از خروجی خود موتور ASR می‌گیرد. زمان‌ها تخمین مدل هستند و هیچ ASR زمان کلمه را با قطعیت آزمایشگاهی تضمین نمی‌کند؛ اما برنامه برای پُر کردن شکاف‌ها زمان ساختگی بین کلمات تقسیم نمی‌کند. اگر زمان معتبر کلمه‌ای موجود نباشد، SRT از مرز segment خود مدل استفاده می‌کند؛ اگر آن هم موجود نباشد، SRT ساخته نمی‌شود.
+1. Download MyJozveh-Windows-x64.zip from GitHub Releases.
+2. Extract the entire ZIP folder.
+3. Run MyJozveh.exe.
+4. Create or select a session and add recordings.
+5. Choose a model and start the queue.
+6. Export a clean TXT or Word document when ready.
 
-## دانلود و اجرا
+The first run downloads only the selected model. After download, transcription is local and works offline. Models and the SQLite library are stored under %LOCALAPPDATA%\MyJozveh and are preserved across app updates.
 
-1. از بخش Releases فایل MyJozveh-Windows-x64.zip را دریافت کنید.
-2. کل ZIP را Extract کنید.
-3. MyJozveh.exe را از پوشه استخراج‌شده اجرا کنید.
-4. یک جلسه بسازید، فایل‌ها را اضافه کنید و مدل موردنظر را انتخاب کنید.
-5. «شروع صف این جلسه» را بزنید.
-6. بعداً می‌توانید برگردید و خروجی Word و TXT جلسه را بگیرید.
+## Build
 
-در اجرای اول فقط مدل انتخابی دانلود می‌شود. پس از دانلود، تبدیل فایل‌ها آفلاین انجام می‌شود. مدل‌ها در %LOCALAPPDATA%\\MyJozveh ذخیره می‌شوند و با به‌روزرسانی برنامه پاک نمی‌شوند.
+GitHub Actions builds the portable Windows application and publishes the ZIP and SHA256 checksum to GitHub Releases. It does not publish the installer as an Actions artifact.
 
-## ساخت نسخه ویندوز
+Build dependencies: Python 3.11, Rust, and the Windows C++ build tools. These are required only on the build runner, not on the user's PC.
 
-ساخت EXE و موتور بومی در GitHub Actions انجام می‌شود. خروجی نهایی در GitHub Releases منتشر می‌شود؛ فایل اجرایی به‌عنوان Actions Artifact ارائه نمی‌شود. موتور Rust و وابستگی‌های Python داخل بسته ویندوز قرار می‌گیرند؛ کاربر نهایی نیازی به نصب Python، Rust، CUDA یا Visual Studio ندارد.
-
-برای ساخت از سورس، Python 3.11، Rust و ابزار C++ ویندوز لازم است. این نیازمندی‌ها فقط برای توسعه و ساخت هستند، نه اجرای بسته Portable.
-
-## منابع و مجوز
+## Sources
 
 - TinyASR: https://github.com/dkaraush/tinyasr
-- رابط و wrapper موتور TinyASR برگرفته از RySRT: https://github.com/Ryan-PG/Ry-SRT
+- RySRT: https://github.com/Ryan-PG/Ry-SRT
 - Shenava Rizeh v1.6: https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6
 - Shenava Rizeh v1.5: https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.5
 - faster-whisper: https://github.com/SYSTRAN/faster-whisper
-- مدل‌های CTranslate2: https://huggingface.co/Systran
+- OpenAI Whisper model overview: https://github.com/openai/whisper
 
-TinyASR و Shenava Rizeh تحت GPL-3.0-or-later هستند. این پروژه نیز با رعایت الزام انتشار سورس و انتساب، تحت GPL-3.0-or-later منتشر می‌شود. مدل‌های Whisper از مخازن جداگانه دریافت می‌شوند و مجوز و انتساب آن‌ها مطابق مخزن مبدأ است.
+TinyASR and Shenava Rizeh are GPL-3.0-or-later. This application includes TinyASR-derived code and is distributed under GPL-3.0-or-later. Whisper CTranslate2 model repositories carry their own upstream licenses.

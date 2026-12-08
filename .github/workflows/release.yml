@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'app.py'
+      - 'transcript_text.py'
+      - 'test_transcript_text.py'
       - 'db_migration.py'
       - 'test_db_migration.py'
       - 'tinyasr_core.py'
@@ -39,10 +41,10 @@ jobs:
         run: python -m pip install -r requirements.txt pyinstaller
 
       - name: Check Python source
-        run: python -m compileall -q app.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
+        run: python -m compileall -q app.py transcript_text.py tinyasr_core.py subtitle_srt.py media_transcribe.py tools
 
       - name: Test database migrations before packaging
-        run: python -m unittest -v test_db_migration
+        run: python -m unittest -v test_db_migration test_transcript_text
 
       - name: Verify the compact Shenava TZF exports are available
         run: python tools/check_shenava_model.py
@@ -84,10 +86,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "v2.1.1"
+          $tag = "v2.2.0"
           gh release view $tag --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag "dist/MyJozveh-Windows-x64.zip" "dist/SHA256SUMS.txt" --clobber --repo $env:GITHUB_REPOSITORY
           } else {
-            gh release create $tag "dist/MyJozveh-Windows-x64.zip" "dist/SHA256SUMS.txt" --title "MyJozveh 2.1.1 - Database migration fix" --notes "Fixes startup crash when upgrading v1.x SQLite databases (missing session_id). Migrates sessions and transcripts transactionally, with an automatic backup. Retains Shenava and all model choices." --target $env:GITHUB_SHA --latest --repo $env:GITHUB_REPOSITORY
+            gh release create $tag "dist/MyJozveh-Windows-x64.zip" "dist/SHA256SUMS.txt" --title "MyJozveh 2.2.0 - Clean Transcript UI" --notes "English desktop UI, clean transcript-only preview and Word/TXT exports, separate SRT, and expanded multilingual Whisper model choices through Large-v3." --target $env:GITHUB_SHA --latest --repo $env:GITHUB_REPOSITORY
           }

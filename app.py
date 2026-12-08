@@ -4,8 +4,6 @@ import os
 import sys
 import json
 import math
-import re
-import unicodedata
 import sqlite3
 import gzip
 import shutil
@@ -848,7 +846,8 @@ class MainWindow(QMainWindow):
     def update_model_info(self):
         key = self.model_combo.currentData()
         option = MODEL_OPTIONS.get(key, MODEL_OPTIONS["tinyasr-fa"])
-        details = f"{option['description']}  ·  Download: {option['size']}  ·  CPU / INT8"
+        runtime = "CPU / INT8" if option["kind"] == "whisper" else "CPU / TZF"
+        details = f"{option['description']}  ·  Download: {option['size']}  ·  {runtime}"
         if key in {"whisper-medium", "whisper-large-v3-turbo", "whisper-large-v3"}:
             details += "  ·  Large models may run slowly on CPU."
         self.model_info.setText(details)
