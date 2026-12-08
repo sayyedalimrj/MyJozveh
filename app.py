@@ -4,6 +4,8 @@ import os
 import sys
 import json
 import math
+import re
+import unicodedata
 import sqlite3
 import gzip
 import shutil
@@ -14,7 +16,7 @@ from urllib.parse import quote
 
 import requests
 
-from PySide6.QtCore import Qt, QThread, Signal, QSettings
+from PySide6.QtCore import Qt, QSize, QThread, Signal, QSettings
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QListWidget, QListWidgetItem, QFileDialog, QProgressBar,
@@ -25,9 +27,10 @@ from PySide6.QtWidgets import (
 import tinyasr_core as core
 from media_transcribe import decode_audio, find_ffmpeg
 from subtitle_srt import words_text, SubtitleSettings, build_subtitles, render_srt, format_timestamp
+from transcript_text import clean_transcript, combine_transcripts
 
 APP_NAME = "MyJozveh"
-APP_VERSION = "2.1.1"
+APP_VERSION = "2.2.0"
 APP_DATA = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / APP_NAME
 APP_DATA.mkdir(parents=True, exist_ok=True)
 DB_PATH = APP_DATA / "library.sqlite3"
@@ -47,45 +50,66 @@ MEDIA_FILTER = (
 
 MODEL_OPTIONS = {
     "shenava-rizeh-v1.6": {
-        "label": "Shenava Rizeh v1.6 · ~34 MB",
+        "label": "Shenava Rizeh v1.6  ·  34 MB",
         "kind": "tinyasr",
         "repo_id": "Reza2kn/Shenava-Rizeh-v1.6",
-        "size": "حدود ۳۴ مگابایت",
-        "description": "مدل فارسی ۴ بیتی و جدیدتر؛ انتخاب پیشنهادی"
+        "size": "34 MB",
+        "description": "Persian-focused 4-bit model"
     },
     "shenava-rizeh-v1.5": {
-        "label": "Shenava Rizeh v1.5 · ~34 MB",
+        "label": "Shenava Rizeh v1.5  ·  34 MB",
         "kind": "tinyasr",
         "repo_id": "Reza2kn/Shenava-Rizeh-v1.5",
-        "size": "حدود ۳۴ مگابایت",
-        "description": "نسخه قبلی Shenava برای مقایسه خروجی"
+        "size": "34 MB",
+        "description": "Previous Persian Shenava release"
     },
     "tinyasr-fa": {
-        "label": "TinyASR en-fa · 28.7 MiB",
+        "label": "TinyASR en-fa  ·  28.7 MiB",
         "kind": "tinyasr",
-        "size": "۲۸٫۷ مگابایت",
-        "description": "مدل اصلی فارسی و انگلیسی TinyASR / تلگرام"
+        "size": "28.7 MiB",
+        "description": "Compact Persian / English on-device model"
     },
     "whisper-tiny": {
-        "label": "Whisper Tiny · ~75.5 MB",
+        "label": "Whisper Tiny  ·  75.5 MB",
         "kind": "whisper",
-        "size": "حدود ۷۵٫۵ مگابایت",
+        "size": "75.5 MB",
         "model": "tiny",
-        "description": "چندزبانه؛ سبک‌تر و سریع‌تر"
+        "description": "Multilingual · fastest Whisper option"
     },
     "whisper-base": {
-        "label": "Whisper Base · ~145 MB",
+        "label": "Whisper Base  ·  145 MB",
         "kind": "whisper",
-        "size": "حدود ۱۴۵ مگابایت",
+        "size": "145 MB",
         "model": "base",
-        "description": "چندزبانه؛ گزینه متعادل"
+        "description": "Multilingual · lightweight balance"
     },
     "whisper-small": {
-        "label": "Whisper Small · ~486 MB",
+        "label": "Whisper Small  ·  488 MB",
         "kind": "whisper",
-        "size": "حدود ۴۸۶ مگابایت",
+        "size": "488 MB",
         "model": "small",
-        "description": "بزرگ‌ترین گزینه این برنامه زیر ۵۰۰ مگابایت"
+        "description": "Multilingual · stronger compact option"
+    },
+    "whisper-medium": {
+        "label": "Whisper Medium  ·  1.53 GB",
+        "kind": "whisper",
+        "size": "1.53 GB",
+        "model": "medium",
+        "description": "Multilingual · high accuracy · CPU intensive"
+    },
+    "whisper-large-v3-turbo": {
+        "label": "Whisper Large-v3 Turbo  ·  1.62 GB",
+        "kind": "whisper",
+        "size": "1.62 GB",
+        "model": "large-v3-turbo",
+        "description": "Multilingual · large-model quality with faster inference"
+    },
+    "whisper-large-v3": {
+        "label": "Whisper Large-v3  ·  3.09 GB",
+        "kind": "whisper",
+        "size": "3.09 GB",
+        "model": "large-v3",
+        "description": "Multilingual · highest-capacity option · heavy CPU and memory use"
     }
 }
 
@@ -166,12 +190,12 @@ def download_hf_tzf(model_key, repo_id, progress):
         unpacked.unlink(missing_ok=True)
 
 
-STATUS_FA = {
-    "queued": "در صف",
-    "processing": "در حال پردازش",
-    "done": "تکمیل‌شده",
-    "paused": "متوقف‌شده",
-    "error": "خطا"
+STATUS_LABELS = {
+    "queued": "Queued",
+    "processing": "Processing",
+    "done": "Completed",
+    "paused": "Paused",
+    "error": "Failed"
 }
 
 
@@ -222,13 +246,14 @@ def finite_time(value):
 
 
 def transcript_of(row):
+    """Return transcript text only. Word/segment timing metadata never enters this string."""
     if row["transcript"]:
-        return row["transcript"]
+        return clean_transcript(row["transcript"])
     words = parse_json(row["words_json"], [])
     if words:
-        return words_text(words).strip()
+        return clean_transcript(words_text(words))
     segments = parse_json(row["segments_json"], [])
-    return "".join(str(s.get("text", "")) for s in segments).strip()
+    return clean_transcript(" ".join(str(s.get("text", "")) for s in segments))
 
 
 def srt_for_row(row):
@@ -288,17 +313,20 @@ def add_rtl(paragraph):
 
 
 def write_docx(path, title, rows):
+    """Create a clean continuous document; source filenames and timecodes are intentionally omitted."""
     from docx import Document
     doc = Document()
     heading = doc.add_heading(title, 0)
     add_rtl(heading)
     for row in rows:
-        h = doc.add_heading(Path(row["path"]).name, 1)
-        add_rtl(h)
         text = transcript_of(row)
+        if not text:
+            continue
         for block in (text.splitlines() or [""]):
-            p = doc.add_paragraph(block)
-            add_rtl(p)
+            if not block.strip():
+                continue
+            paragraph = doc.add_paragraph(block.strip())
+            add_rtl(paragraph)
     doc.save(path)
 
 
@@ -330,7 +358,7 @@ class QueueRunner(QThread):
     def _save_words(self, job_id, words, fraction, status="processing", segments=None):
         update_job(
             job_id, status=status, progress=max(0.0, min(1.0, float(fraction))),
-            transcript=words_text(words).strip(),
+            transcript=clean_transcript(words_text(words)),
             words_json=json.dumps(words, ensure_ascii=False),
             segments_json=json.dumps(segments or [], ensure_ascii=False),
             error=""
@@ -488,7 +516,7 @@ class QueueRunner(QThread):
 
                 if duration > 0:
                     last_fraction = max(last_fraction, min(1.0, float(segment.end) / duration))
-                transcript = "".join(raw_parts).strip()
+                transcript = clean_transcript("".join(raw_parts))
                 update_job(
                     job_id, progress=last_fraction, transcript=transcript,
                     words_json=json.dumps(words, ensure_ascii=False),
@@ -499,7 +527,7 @@ class QueueRunner(QThread):
             update_job(
                 job_id, status="done" if complete else "paused",
                 progress=1.0 if complete else last_fraction,
-                transcript="".join(raw_parts).strip(),
+                transcript=clean_transcript("".join(raw_parts)),
                 words_json=json.dumps(words, ensure_ascii=False),
                 segments_json=json.dumps(segments, ensure_ascii=False),
                 error=""
@@ -716,7 +744,7 @@ class MainWindow(QMainWindow):
         self.job_list.clear()
         selected_row = -1
         for index, row in enumerate(rows):
-            status = STATUS_FA.get(row["status"], row["status"])
+            status = STATUS_LABELS.get(row["status"], row["status"].title())
             label = f"[{status}]  {Path(row['path']).name}  ·  {row['progress'] * 100:.0f}%"
             item = QListWidgetItem(label)
             item.setData(Qt.ItemDataRole.UserRole, row["id"])
