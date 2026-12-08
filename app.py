@@ -380,18 +380,18 @@ class QueueRunner(QThread):
                     row = get_job(job_id)
                     if row and row["status"] != "done":
                         update_job(job_id, status="error", error=message)
-            self.status.emit("خطا: " + message)
+            self.status.emit("Error: " + message)
         finally:
             self.completed.emit()
 
     def _run_tinyasr(self):
         if not core.LIB.is_file():
             raise RuntimeError(
-                "موتور TinyASR در بسته پیدا نشد. نسخه Portable کامل را از بخش Releases استخراج کن."
+                "The bundled TinyASR engine is missing. Extract the complete portable ZIP before launching the app."
             )
 
         option = MODEL_OPTIONS[self.model_key]
-        self.status.emit(f"در حال آماده‌سازی {option['label']}")
+        self.status.emit(f"Preparing {option['label']}")
         first_id = self.job_ids[0] if self.job_ids else 0
 
         def download_progress(fraction, message):
@@ -414,11 +414,11 @@ class QueueRunner(QThread):
                     continue
                 self._begin_job(job_id)
                 path = Path(row["path"])
-                self.status.emit("در حال تبدیل: " + path.name)
+                self.status.emit("Transcribing: " + path.name)
 
                 ffmpeg = find_ffmpeg()
                 if not ffmpeg:
-                    raise RuntimeError("موتور استخراج صدا پیدا نشد.")
+                    raise RuntimeError("The audio decoder is unavailable. Reinstall or re-extract the application.")
                 audio = decode_audio(path, ffmpeg)
                 if not len(audio):
                     update_job(job_id, status="done", progress=1.0, transcript="", words_json="[]")
@@ -430,7 +430,7 @@ class QueueRunner(QThread):
                 def report(fraction):
                     nonlocal last_fraction
                     last_fraction = max(last_fraction, float(fraction))
-                    self.progress.emit(job_id, last_fraction, "در حال تشخیص گفتار فارسی")
+                    self.progress.emit(job_id, last_fraction, "Recognizing speech")
 
                 stream = engine.transcribe(
                     audio, "fa", self.beam, progress=report,
@@ -446,12 +446,12 @@ class QueueRunner(QThread):
                     if chunk:
                         words.extend(chunk)
                     self._save_words(job_id, words, last_fraction)
-                    self.progress.emit(job_id, last_fraction, "در حال تبدیل: " + path.name)
+                    self.progress.emit(job_id, last_fraction, "Transcribing: " + path.name)
 
                 final_status = "done" if complete else "paused"
                 self._save_words(job_id, words, 1.0 if complete else last_fraction, final_status)
                 if not complete:
-                    self.status.emit("پردازش متوقف شد؛ متن تشخیص‌داده‌شده حفظ شد.")
+                    self.status.emit("Stopped. The recognized text has been saved.")
                     break
         finally:
             engine.close()
@@ -460,9 +460,9 @@ class QueueRunner(QThread):
         from faster_whisper import WhisperModel
 
         self.status.emit(
-            f"در حال بارگذاری Whisper {model_size}؛ دانلود اولیه فقط یک‌بار انجام می‌شود."
+            f"Loading Whisper {model_size}. The first download may take a while."
         )
-        self.progress.emit(self.job_ids[0] if self.job_ids else 0, -1.0, "در حال دانلود یا بارگذاری مدل")
+        self.progress.emit(self.job_ids[0] if self.job_ids else 0, -1.0, "Downloading or loading model")
         whisper_root = APP_DATA / "models" / "whisper"
         whisper_root.mkdir(parents=True, exist_ok=True)
         model = WhisperModel(
@@ -479,7 +479,7 @@ class QueueRunner(QThread):
                 continue
             self._begin_job(job_id)
             path = Path(row["path"])
-            self.status.emit("در حال تبدیل: " + path.name)
+            self.status.emit("Transcribing: " + path.name)
             segments_iter, info = model.transcribe(
                 str(path), language="fa", task="transcribe",
                 beam_size=self.beam, temperature=0.0,
@@ -522,7 +522,7 @@ class QueueRunner(QThread):
                     words_json=json.dumps(words, ensure_ascii=False),
                     segments_json=json.dumps(segments, ensure_ascii=False)
                 )
-                self.progress.emit(job_id, last_fraction, "در حال تبدیل: " + path.name)
+                self.progress.emit(job_id, last_fraction, "Transcribing: " + path.name)
 
             update_job(
                 job_id, status="done" if complete else "paused",
@@ -533,7 +533,7 @@ class QueueRunner(QThread):
                 error=""
             )
             if not complete:
-                self.status.emit("پردازش متوقف شد؛ متن تشخیص‌داده‌شده حفظ شد.")
+                self.status.emit("Stopped. The recognized text has been saved.")
                 break
 
 
