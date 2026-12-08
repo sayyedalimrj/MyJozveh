@@ -27,7 +27,7 @@ from media_transcribe import decode_audio, find_ffmpeg
 from subtitle_srt import words_text, SubtitleSettings, build_subtitles, render_srt, format_timestamp
 
 APP_NAME = "MyJozveh"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.1.1"
 APP_DATA = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / APP_NAME
 APP_DATA.mkdir(parents=True, exist_ok=True)
 DB_PATH = APP_DATA / "library.sqlite3"
@@ -182,43 +182,8 @@ def connect_db():
 
 
 def init_db():
-    c = connect_db()
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS sessions(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL UNIQUE,
-            created_at TEXT NOT NULL
-        )
-    """)
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS jobs(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            session_id INTEGER NOT NULL,
-            path TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'queued',
-            progress REAL NOT NULL DEFAULT 0,
-            transcript TEXT NOT NULL DEFAULT '',
-            words_json TEXT NOT NULL DEFAULT '[]',
-            segments_json TEXT NOT NULL DEFAULT '[]',
-            error TEXT NOT NULL DEFAULT '',
-            model_key TEXT NOT NULL DEFAULT '',
-            beam INTEGER NOT NULL DEFAULT 8,
-            created_at TEXT NOT NULL,
-            updated_at TEXT NOT NULL,
-            UNIQUE(session_id, path)
-        )
-    """)
-    c.execute(
-        "INSERT OR IGNORE INTO sessions(name, created_at) VALUES(?, ?)",
-        ("جلسات من", datetime.now().isoformat())
-    )
-    # A process killed during a transcription must not leave a job permanently marked as running.
-    c.execute(
-        "UPDATE jobs SET status='paused', error='برنامه پیش از پایان پردازش بسته شده بود.' "
-        "WHERE status='processing'"
-    )
-    c.commit()
-    c.close()
+    from db_migration import initialize_database
+    initialize_database(DB_PATH)
 
 
 def get_job(job_id):
