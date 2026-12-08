@@ -544,158 +544,301 @@ class MainWindow(QMainWindow):
         self.runner = None
         self.current_id = None
         self.settings = QSettings("MyJozveh", "MyJozveh")
-        self.setWindowTitle(f"MyJozveh {APP_VERSION} | جزوه‌یار صوتی")
-        self.resize(1240, 820)
-        self.setMinimumSize(980, 680)
+        self.setWindowTitle(f"MyJozveh {APP_VERSION} | Offline Transcription")
+        self.resize(1440, 900)
+        self.setMinimumSize(1080, 720)
         self.setAcceptDrops(True)
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.setStyleSheet("""
-            QWidget { background:#101827; color:#e8eef8; font-family:'Segoe UI'; font-size:14px; }
-            QFrame { background:#172337; border:1px solid #293a54; border-radius:12px; }
-            QPushButton { background:#293c58; border:0; border-radius:8px; padding:9px 14px; }
-            QPushButton:hover { background:#3a5275; }
-            QPushButton:disabled { color:#718096; background:#1b293d; }
-            QPushButton#primary { background:#7657e8; font-weight:700; }
-            QPushButton#danger { color:#ff879b; }
-            QLineEdit,QComboBox,QPlainTextEdit,QListWidget,QSpinBox {
-                background:#0d1522; border:1px solid #34445c; border-radius:8px; padding:8px;
-            }
-            QProgressBar { background:#26344a; border:0; border-radius:5px; height:12px; text-align:center; }
-            QProgressBar::chunk { background:#36c99a; border-radius:5px; }
-            QLabel#title { font-size:25px; font-weight:800; }
-            QLabel#muted { color:#9fb0c6; }
+            QWidget { background:#0b1220; color:#e7edf7; font-family:"Segoe UI"; font-size:13px; }
+            QWidget#root { background:#0b1220; }
+            QFrame#card { background:#111c2d; border:1px solid #25364e; border-radius:16px; }
+            QFrame#logo { background:#6d5dfc; border:0; border-radius:12px; }
+            QLabel#logoText { color:#fff; font-size:16px; font-weight:800; }
+            QLabel#brandTitle { color:#f7f9fc; font-size:25px; font-weight:750; }
+            QLabel#eyebrow { color:#8293ad; font-size:10px; font-weight:700; letter-spacing:1px; }
+            QLabel#sectionTitle { color:#f3f6fb; font-size:16px; font-weight:700; }
+            QLabel#fileTitle { color:#f7f9fc; font-size:17px; font-weight:700; }
+            QLabel#muted { color:#91a1b8; }
+            QLabel#statusPill { color:#9ce8ce; background:#12362f; border:1px solid #205b4d; border-radius:12px; padding:7px 11px; font-size:10px; font-weight:700; letter-spacing:1px; }
+            QLabel#version { color:#8293ad; font-size:11px; }
+            QLabel#countPill { color:#aab8cb; background:#1a2a40; border-radius:9px; padding:5px 8px; font-size:10px; font-weight:700; }
+            QLabel#fieldLabel { color:#8fa0b8; font-size:10px; font-weight:700; letter-spacing:1px; }
+            QPushButton { color:#e8eef8; background:#1b2b42; border:1px solid #2b405d; border-radius:10px; padding:10px 14px; font-weight:600; }
+            QPushButton:hover { background:#263b58; border-color:#3d587c; }
+            QPushButton:pressed { background:#17263a; }
+            QPushButton:disabled { color:#64748b; background:#172235; border-color:#233149; }
+            QPushButton#primary { color:#fff; background:#6d5dfc; border-color:#6d5dfc; font-weight:700; }
+            QPushButton#primary:hover { background:#8174ff; border-color:#8174ff; }
+            QPushButton#secondary { background:#17263a; }
+            QPushButton#danger { color:#fda4af; background:#241d2a; border-color:#4a2d42; }
+            QPushButton#danger:hover { background:#342235; }
+            QComboBox,QSpinBox { color:#e7edf7; background:#0c1626; border:1px solid #2a3d58; border-radius:9px; padding:8px 10px; min-height:22px; }
+            QComboBox:hover,QSpinBox:hover { border-color:#536b8e; }
+            QComboBox::drop-down { border:0; width:25px; }
+            QComboBox QAbstractItemView { color:#e7edf7; background:#142238; border:1px solid #30445f; selection-background-color:#3a4777; padding:5px; outline:0; }
+            QListWidget { color:#dce5f2; background:#0c1626; border:1px solid #273951; border-radius:12px; padding:7px; outline:0; }
+            QListWidget::item { padding:10px 9px; border-radius:8px; margin:2px; border:1px solid transparent; }
+            QListWidget::item:hover { background:#172940; }
+            QListWidget::item:selected { background:#243653; border:1px solid #4a6090; color:#fff; }
+            QPlainTextEdit { color:#e8eef8; background:#0c1626; border:1px solid #273951; border-radius:12px; padding:16px; selection-background-color:#5549bb; font-size:14px; }
+            QProgressBar { background:#1d2b40; border:0; border-radius:4px; height:8px; text-align:center; }
+            QProgressBar::chunk { background:#35c99a; border-radius:4px; }
+            QSplitter::handle { background:#25364e; width:1px; }
+            QToolTip { color:#f7f9fc; background:#17263a; border:1px solid #3a506e; padding:5px; }
         """)
 
         root = QWidget()
+        root.setObjectName("root")
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(12)
+        layout.setContentsMargins(22, 18, 22, 18)
+        layout.setSpacing(14)
 
         header = QHBoxLayout()
-        title = QLabel("جزوه‌یار صوتی  |  MyJozveh")
-        title.setObjectName("title")
-        header.addWidget(title)
+        header.setSpacing(12)
+        logo = QFrame()
+        logo.setObjectName("logo")
+        logo.setFixedSize(46, 46)
+        logo_layout = QVBoxLayout(logo)
+        logo_layout.setContentsMargins(0, 0, 0, 0)
+        logo_text = QLabel("MJ")
+        logo_text.setObjectName("logoText")
+        logo_text.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_layout.addWidget(logo_text)
+        header.addWidget(logo)
+
+        brand = QVBoxLayout()
+        brand.setSpacing(1)
+        brand_title = QLabel("MyJozveh")
+        brand_title.setObjectName("brandTitle")
+        eyebrow = QLabel("OFFLINE TRANSCRIPTION WORKSPACE")
+        eyebrow.setObjectName("eyebrow")
+        brand.addWidget(brand_title)
+        brand.addWidget(eyebrow)
+        header.addLayout(brand)
         header.addStretch(1)
 
-        header.addWidget(QLabel("مدل تشخیص"))
+        privacy = QLabel("●  LOCAL ONLY")
+        privacy.setObjectName("statusPill")
+        header.addWidget(privacy)
+        version = QLabel(f"v{APP_VERSION}")
+        version.setObjectName("version")
+        header.addWidget(version)
+        layout.addLayout(header)
+
+        settings_card = QFrame()
+        settings_card.setObjectName("card")
+        settings_layout = QVBoxLayout(settings_card)
+        settings_layout.setContentsMargins(16, 13, 16, 13)
+        settings_layout.setSpacing(9)
+        controls_row = QHBoxLayout()
+        controls_row.setSpacing(12)
+
+        model_column = QVBoxLayout()
+        model_column.setSpacing(5)
+        model_label = QLabel("TRANSCRIPTION MODEL")
+        model_label.setObjectName("fieldLabel")
         self.model_combo = QComboBox()
         for key, option in MODEL_OPTIONS.items():
             self.model_combo.addItem(option["label"], key)
+        self.model_combo.setMinimumWidth(360)
+        self.model_combo.setMinimumContentsLength(26)
         saved_model = self.settings.value("model", "shenava-rizeh-v1.6")
-        idx = self.model_combo.findData(saved_model)
-        self.model_combo.setCurrentIndex(max(0, idx))
+        model_index = self.model_combo.findData(saved_model)
+        self.model_combo.setCurrentIndex(max(0, model_index))
         self.model_combo.currentIndexChanged.connect(self.update_model_info)
-        self.model_combo.setMinimumWidth(245)
-        header.addWidget(self.model_combo)
+        model_column.addWidget(model_label)
+        model_column.addWidget(self.model_combo)
+        controls_row.addLayout(model_column, 4)
 
-        header.addWidget(QLabel("Beam"))
+        beam_column = QVBoxLayout()
+        beam_column.setSpacing(5)
+        beam_label = QLabel("BEAM SIZE")
+        beam_label.setObjectName("fieldLabel")
         self.beam_combo = QComboBox()
         self.beam_combo.addItems(["4", "8", "12"])
         self.beam_combo.setCurrentText(str(self.settings.value("beam", "8")))
         self.beam_combo.currentTextChanged.connect(lambda value: self.settings.setValue("beam", value))
-        header.addWidget(self.beam_combo)
+        beam_column.addWidget(beam_label)
+        beam_column.addWidget(self.beam_combo)
+        controls_row.addLayout(beam_column, 1)
 
-        header.addWidget(QLabel("رشته CPU"))
+        threads_column = QVBoxLayout()
+        threads_column.setSpacing(5)
+        threads_label = QLabel("CPU THREADS")
+        threads_label.setObjectName("fieldLabel")
         self.threads_spin = QSpinBox()
         self.threads_spin.setRange(1, max(1, min(32, os.cpu_count() or 8)))
         self.threads_spin.setValue(int(self.settings.value("threads", min(8, os.cpu_count() or 4))))
         self.threads_spin.valueChanged.connect(lambda value: self.settings.setValue("threads", value))
-        header.addWidget(self.threads_spin)
-        layout.addLayout(header)
+        threads_column.addWidget(threads_label)
+        threads_column.addWidget(self.threads_spin)
+        controls_row.addLayout(threads_column, 1)
 
+        language_column = QVBoxLayout()
+        language_column.setSpacing(5)
+        language_label = QLabel("LANGUAGE")
+        language_label.setObjectName("fieldLabel")
+        language_value = QLabel("Persian")
+        language_value.setStyleSheet("color:#dce6f3;background:#0c1626;border:1px solid #2a3d58;border-radius:9px;padding:10px 12px;")
+        language_column.addWidget(language_label)
+        language_column.addWidget(language_value)
+        controls_row.addLayout(language_column, 1)
+
+        settings_layout.addLayout(controls_row)
         self.model_info = QLabel()
         self.model_info.setObjectName("muted")
         self.model_info.setWordWrap(True)
-        layout.addWidget(self.model_info)
+        settings_layout.addWidget(self.model_info)
+        layout.addWidget(settings_card)
         self.update_model_info()
 
-        hint = QLabel(
-            "پردازش محلی و آفلاین پس از دانلود مدل  •  صف چندجلسه‌ای  •  متن پیوسته Word و TXT  •  زیرنویس SRT با زمان‌های مدل"
-        )
-        hint.setObjectName("muted")
-        layout.addWidget(hint)
-
         split = QSplitter(Qt.Orientation.Horizontal)
+        split.setChildrenCollapsible(False)
+        split.setHandleWidth(1)
         layout.addWidget(split, 1)
 
         left = QFrame()
+        left.setObjectName("card")
+        left.setMinimumWidth(310)
         left_layout = QVBoxLayout(left)
-        left_layout.setContentsMargins(14, 14, 14, 14)
-        left_layout.addWidget(QLabel("جلسه / درس"))
+        left_layout.setContentsMargins(16, 15, 16, 15)
+        left_layout.setSpacing(11)
+
+        left_heading = QHBoxLayout()
+        workspace_title = QLabel("Workspace")
+        workspace_title.setObjectName("sectionTitle")
+        left_heading.addWidget(workspace_title)
+        left_heading.addStretch(1)
+        self.queue_count = QLabel("0 FILES")
+        self.queue_count.setObjectName("countPill")
+        left_heading.addWidget(self.queue_count)
+        left_layout.addLayout(left_heading)
+
+        session_label = QLabel("SESSION")
+        session_label.setObjectName("fieldLabel")
+        left_layout.addWidget(session_label)
 
         session_row = QHBoxLayout()
         self.session_combo = QComboBox()
         self.session_combo.currentIndexChanged.connect(lambda _: self.refresh_jobs())
         session_row.addWidget(self.session_combo, 1)
-        new_session = QPushButton("＋ جلسه")
-        new_session.clicked.connect(self.create_session)
-        session_row.addWidget(new_session)
+        new_session_button = QPushButton("+ New")
+        new_session_button.setObjectName("secondary")
+        new_session_button.clicked.connect(self.create_session)
+        session_row.addWidget(new_session_button)
         left_layout.addLayout(session_row)
 
-        add_files = QPushButton("＋ افزودن فایل‌های صوتی / ویدیویی")
-        add_files.setObjectName("primary")
-        add_files.clicked.connect(self.add_files)
-        left_layout.addWidget(add_files)
+        self.add_files_button = QPushButton("+  Add audio / video files")
+        self.add_files_button.setObjectName("primary")
+        self.add_files_button.clicked.connect(self.add_files)
+        left_layout.addWidget(self.add_files_button)
+
+        queue_label = QLabel("FILE QUEUE")
+        queue_label.setObjectName("fieldLabel")
+        left_layout.addWidget(queue_label)
 
         self.job_list = QListWidget()
+        self.job_list.setSpacing(3)
+        self.job_list.setWordWrap(True)
         self.job_list.currentRowChanged.connect(self.select_job)
         left_layout.addWidget(self.job_list, 1)
 
-        controls = QHBoxLayout()
-        self.start_button = QPushButton("شروع صف این جلسه")
+        action_row = QHBoxLayout()
+        self.start_button = QPushButton("Start queue")
         self.start_button.setObjectName("primary")
         self.start_button.clicked.connect(self.start_queue)
-        self.stop_button = QPushButton("توقف")
+        self.stop_button = QPushButton("Stop")
+        self.stop_button.setObjectName("secondary")
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop_queue)
-        controls.addWidget(self.start_button)
-        controls.addWidget(self.stop_button)
-        left_layout.addLayout(controls)
+        action_row.addWidget(self.start_button, 2)
+        action_row.addWidget(self.stop_button, 1)
+        left_layout.addLayout(action_row)
 
-        remove_button = QPushButton("حذف فایل انتخاب‌شده از صف")
+        remove_button = QPushButton("Remove selected file")
         remove_button.setObjectName("danger")
         remove_button.clicked.connect(self.remove_selected_job)
         left_layout.addWidget(remove_button)
 
-        export_session_button = QPushButton("خروجی کامل جلسه  ·  Word + TXT + SRT")
+        export_session_button = QPushButton("Export complete session")
+        export_session_button.setObjectName("secondary")
         export_session_button.clicked.connect(self.export_session)
         left_layout.addWidget(export_session_button)
         split.addWidget(left)
 
         right = QFrame()
+        right.setObjectName("card")
         right_layout = QVBoxLayout(right)
-        right_layout.setContentsMargins(16, 14, 16, 14)
-        self.file_title = QLabel("یک فایل را انتخاب کن")
-        self.file_title.setStyleSheet("font-size:18px;font-weight:700")
-        right_layout.addWidget(self.file_title)
-        self.status_label = QLabel("آماده")
+        right_layout.setContentsMargins(18, 15, 18, 15)
+        right_layout.setSpacing(11)
+
+        file_header = QHBoxLayout()
+        self.file_title = QLabel("Select a file")
+        self.file_title.setObjectName("fileTitle")
+        self.file_title.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        file_header.addWidget(self.file_title, 1)
+        self.status_label = QLabel("Ready")
         self.status_label.setObjectName("muted")
-        right_layout.addWidget(self.status_label)
+        file_header.addWidget(self.status_label)
+        right_layout.addLayout(file_header)
+
+        progress_row = QHBoxLayout()
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
-        right_layout.addWidget(self.progress_bar)
+        self.progress_bar.setTextVisible(False)
+        progress_row.addWidget(self.progress_bar, 1)
+        self.progress_label = QLabel("0%")
+        self.progress_label.setObjectName("muted")
+        self.progress_label.setMinimumWidth(42)
+        self.progress_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        progress_row.addWidget(self.progress_label)
+        right_layout.addLayout(progress_row)
+
+        transcript_header = QHBoxLayout()
+        transcript_title = QLabel("Transcript")
+        transcript_title.setObjectName("sectionTitle")
+        transcript_header.addWidget(transcript_title)
+        transcript_header.addStretch(1)
+        clean_badge = QLabel("CLEAN TEXT")
+        clean_badge.setObjectName("countPill")
+        transcript_header.addWidget(clean_badge)
+        right_layout.addLayout(transcript_header)
+
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setPlaceholderText("متن پیاده‌سازی‌شده و زمان‌های واقعی مدل اینجا نمایش داده می‌شود…")
+        self.preview.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+        self.preview.setPlaceholderText("Your clean transcript will appear here.")
+        self.preview.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         right_layout.addWidget(self.preview, 1)
 
         export_row = QHBoxLayout()
-        txt_button = QPushButton("ذخیره TXT")
+        export_row.setSpacing(8)
+        copy_button = QPushButton("Copy text")
+        copy_button.setObjectName("secondary")
+        copy_button.clicked.connect(self.copy_transcript)
+        txt_button = QPushButton("Export TXT")
+        txt_button.setObjectName("secondary")
         txt_button.clicked.connect(lambda: self.export_one("txt"))
-        docx_button = QPushButton("ذخیره Word")
+        docx_button = QPushButton("Export Word")
+        docx_button.setObjectName("primary")
         docx_button.clicked.connect(lambda: self.export_one("docx"))
-        srt_button = QPushButton("ذخیره SRT زمان‌بندی‌شده")
+        srt_button = QPushButton("Export SRT")
+        srt_button.setObjectName("secondary")
         srt_button.clicked.connect(lambda: self.export_one("srt"))
+        export_row.addWidget(copy_button)
         export_row.addWidget(txt_button)
         export_row.addWidget(docx_button)
         export_row.addWidget(srt_button)
         right_layout.addLayout(export_row)
         split.addWidget(right)
-        split.setSizes([420, 780])
+        split.setSizes([365, 975])
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
 
-        footer = QLabel(f"صف و متن‌ها در این مسیر روی سیستم ذخیره می‌شوند: {APP_DATA}")
+        footer = QLabel("Local processing  ·  No cloud upload  ·  Only the selected model is downloaded")
         footer.setObjectName("muted")
         layout.addWidget(footer)
 
@@ -705,9 +848,10 @@ class MainWindow(QMainWindow):
     def update_model_info(self):
         key = self.model_combo.currentData()
         option = MODEL_OPTIONS.get(key, MODEL_OPTIONS["tinyasr-fa"])
-        self.model_info.setText(
-            f"{option['description']}  |  حجم دانلود تقریبی: {option['size']}  |  فقط مدل انتخاب‌شده دانلود می‌شود."
-        )
+        details = f"{option['description']}  ·  Download: {option['size']}  ·  CPU / INT8"
+        if key in {"whisper-medium", "whisper-large-v3-turbo", "whisper-large-v3"}:
+            details += "  ·  Large models may run slowly on CPU."
+        self.model_info.setText(details)
         self.settings.setValue("model", key)
 
     def current_session_id(self):
@@ -724,11 +868,11 @@ class MainWindow(QMainWindow):
         self.session_combo.clear()
         for row in rows:
             self.session_combo.addItem(row["name"], row["id"])
-        idx = self.session_combo.findData(select_id)
-        if idx < 0 and self.session_combo.count():
-            idx = 0
-        if idx >= 0:
-            self.session_combo.setCurrentIndex(idx)
+        index = self.session_combo.findData(select_id)
+        if index < 0 and self.session_combo.count():
+            index = 0
+        if index >= 0:
+            self.session_combo.setCurrentIndex(index)
         self.session_combo.blockSignals(False)
 
     def refresh_jobs(self):
@@ -736,79 +880,78 @@ class MainWindow(QMainWindow):
         if session_id is None:
             return
         c = connect_db()
-        rows = c.execute(
-            "SELECT * FROM jobs WHERE session_id=? ORDER BY id", (session_id,)
-        ).fetchall()
+        rows = c.execute("SELECT * FROM jobs WHERE session_id=? ORDER BY id", (session_id,)).fetchall()
         c.close()
+
         self.job_list.blockSignals(True)
         self.job_list.clear()
         selected_row = -1
         for index, row in enumerate(rows):
             status = STATUS_LABELS.get(row["status"], row["status"].title())
-            label = f"[{status}]  {Path(row['path']).name}  ·  {row['progress'] * 100:.0f}%"
-            item = QListWidgetItem(label)
+            filename = Path(row["path"]).name
+            percent = int(max(0.0, min(1.0, row["progress"])) * 100)
+            item = QListWidgetItem(f"{filename}\n{status}  ·  {percent}%")
+            item.setSizeHint(QSize(0, 54))
+            item.setToolTip(str(row["path"]))
             item.setData(Qt.ItemDataRole.UserRole, row["id"])
             self.job_list.addItem(item)
             if row["id"] == self.current_id:
                 selected_row = index
+
         if selected_row < 0 and rows:
             selected_row = 0
         self.job_list.setCurrentRow(selected_row)
         self.job_list.blockSignals(False)
+        self.queue_count.setText(f"{len(rows)} FILES")
         self.select_job(selected_row)
 
     def select_job(self, row_index):
         if row_index < 0 or row_index >= self.job_list.count():
             self.current_id = None
-            self.file_title.setText("یک فایل را انتخاب کن")
-            self.status_label.setText("آماده")
+            self.file_title.setText("Select a file")
+            self.status_label.setText("Ready")
+            self.progress_bar.setRange(0, 100)
+            self.progress_bar.setValue(0)
+            self.progress_label.setText("0%")
             self.preview.clear()
             return
+
         item = self.job_list.item(row_index)
         self.current_id = int(item.data(Qt.ItemDataRole.UserRole))
         row = get_job(self.current_id)
         if not row:
             return
+
         self.file_title.setText(Path(row["path"]).name)
-        error = ("  |  " + row["error"]) if row["error"] else ""
-        self.status_label.setText(STATUS_FA.get(row["status"], row["status"]) + error)
+        status = STATUS_LABELS.get(row["status"], row["status"].title())
+        if row["error"]:
+            status = f"{status}  ·  {row['error']}"
+        self.status_label.setText(status)
         self.progress_bar.setRange(0, 100)
-        self.progress_bar.setValue(int(row["progress"] * 100))
-        words = parse_json(row["words_json"], [])
-        segments = parse_json(row["segments_json"], [])
-        lines = []
-        if segments:
-            for segment in segments:
-                if finite_time(segment.get("start")) and finite_time(segment.get("end")):
-                    lines.append(
-                        f"[{format_timestamp(segment['start'])} - {format_timestamp(segment['end'])}] {segment.get('text','')}"
-                    )
-        if words:
-            lines.append("")
-            lines.append("زمان‌های کلمه‌ای که مستقیماً از مدل دریافت شده‌اند:")
-            for word in words:
-                if finite_time(word.get("start")) and finite_time(word.get("end")):
-                    lines.append(
-                        f"{format_timestamp(word['start'])}  {word.get('text','')}"
-                    )
-        if not lines:
-            lines.append(transcript_of(row))
-        self.preview.setPlainText("\n".join(lines))
+        self.progress_bar.setValue(int(max(0.0, min(1.0, row["progress"])) * 100))
+        self.progress_label.setText(f"{int(max(0.0, min(1.0, row['progress'])) * 100)}%")
+
+        text = transcript_of(row)
+        if text:
+            self.preview.setPlainText(text)
+        elif row["status"] == "processing":
+            self.preview.setPlainText("Transcription in progress…")
+        else:
+            self.preview.clear()
 
     def create_session(self):
-        name, ok = QInputDialog.getText(self, "جلسه جدید", "نام جلسه یا درس:")
+        name, ok = QInputDialog.getText(self, "New session", "Session name:")
+        if not ok:
+            return
         name = name.strip()
-        if not ok or not name:
+        if not name:
             return
         c = connect_db()
         try:
-            c.execute(
-                "INSERT INTO sessions(name,created_at) VALUES(?,?)",
-                (name, datetime.now().isoformat())
-            )
+            c.execute("INSERT INTO sessions(name,created_at) VALUES(?,?)", (name, datetime.now().isoformat()))
             c.commit()
         except sqlite3.IntegrityError:
-            QMessageBox.information(self, "جلسه", "جلسه‌ای با این نام از قبل وجود دارد.")
+            QMessageBox.information(self, "Session already exists", "A session with this name already exists.")
         finally:
             c.close()
         c = connect_db()
@@ -818,9 +961,7 @@ class MainWindow(QMainWindow):
         self.refresh_jobs()
 
     def add_files(self):
-        files, _ = QFileDialog.getOpenFileNames(
-            self, "انتخاب چند فایل صوتی یا ویدیویی", str(Path.home()), MEDIA_FILTER
-        )
+        files, _ = QFileDialog.getOpenFileNames(self, "Add audio or video files", str(Path.home()), MEDIA_FILTER)
         self.add_paths(files)
 
     def add_paths(self, files):
@@ -828,12 +969,10 @@ class MainWindow(QMainWindow):
         if not session_id or not files:
             return
         c = connect_db()
+        now = datetime.now().isoformat()
         for file_path in files:
             path = str(Path(file_path).resolve())
-            c.execute(
-                "INSERT OR IGNORE INTO jobs(session_id,path,status,created_at,updated_at) VALUES(?,?,'queued',?,?)",
-                (session_id, path, datetime.now().isoformat(), datetime.now().isoformat())
-            )
+            c.execute("INSERT OR IGNORE INTO jobs(session_id,path,status,created_at,updated_at) VALUES(?,?,'queued',?,?)", (session_id, path, now, now))
         c.commit()
         c.close()
         self.refresh_jobs()
@@ -841,9 +980,10 @@ class MainWindow(QMainWindow):
     def remove_selected_job(self):
         if self.current_id is None:
             return
-        answer = QMessageBox.question(
-            self, "حذف از صف", "این فایل و متن ذخیره‌شده‌اش از کتابخانه حذف شود؟"
-        )
+        if self.runner and self.runner.isRunning():
+            QMessageBox.information(self, "Queue is running", "Stop the queue before removing a file.")
+            return
+        answer = QMessageBox.question(self, "Remove file", "Remove this file and its saved transcript from the local queue?")
         if answer != QMessageBox.StandardButton.Yes:
             return
         c = connect_db()
@@ -858,20 +998,14 @@ class MainWindow(QMainWindow):
             return
         session_id = self.current_session_id()
         c = connect_db()
-        rows = c.execute(
-            "SELECT id FROM jobs WHERE session_id=? AND status IN ('queued','paused','error') ORDER BY id",
-            (session_id,)
-        ).fetchall()
+        rows = c.execute("SELECT id FROM jobs WHERE session_id=? AND status IN ('queued','paused','error') ORDER BY id", (session_id,)).fetchall()
         c.close()
         job_ids = [row["id"] for row in rows]
         if not job_ids:
-            QMessageBox.information(self, "صف پردازش", "فایلی برای پردازش در این جلسه وجود ندارد.")
+            QMessageBox.information(self, "Queue is empty", "There are no pending files in this session.")
             return
 
-        self.runner = QueueRunner(
-            job_ids, self.model_combo.currentData(),
-            int(self.beam_combo.currentText()), self.threads_spin.value()
-        )
+        self.runner = QueueRunner(job_ids, self.model_combo.currentData(), int(self.beam_combo.currentText()), self.threads_spin.value())
         self.runner.progress.connect(self.on_progress)
         self.runner.status.connect(self.status_label.setText)
         self.runner.completed.connect(self.on_completed)
@@ -883,18 +1017,22 @@ class MainWindow(QMainWindow):
         if self.runner and self.runner.isRunning():
             self.runner.stop()
             self.stop_button.setEnabled(False)
-            self.status_label.setText("در حال توقف امن؛ متن پردازش‌شده حفظ می‌شود…")
+            self.status_label.setText("Stopping safely. Saved text will be kept…")
 
     def on_progress(self, job_id, fraction, message):
         if job_id:
             self.current_id = int(job_id)
-        self.status_label.setText(message)
+        self.refresh_jobs()
         if fraction < 0:
             self.progress_bar.setRange(0, 0)
+            self.progress_label.setText("Loading…")
         else:
             self.progress_bar.setRange(0, 100)
-            self.progress_bar.setValue(int(max(0.0, min(1.0, fraction)) * 100))
-        self.refresh_jobs()
+            percent = int(max(0.0, min(1.0, fraction)) * 100)
+            self.progress_bar.setValue(percent)
+            self.progress_label.setText(f"{percent}%")
+        if message:
+            self.status_label.setText(message)
 
     def on_completed(self):
         self.start_button.setEnabled(True)
@@ -903,6 +1041,19 @@ class MainWindow(QMainWindow):
         self.refresh_jobs()
         if self.current_id:
             self.select_job(self.job_list.currentRow())
+
+    def copy_transcript(self):
+        if self.current_id is None:
+            return
+        row = get_job(self.current_id)
+        if not row:
+            return
+        text = transcript_of(row)
+        if not text:
+            QMessageBox.information(self, "Nothing to copy", "This file has no transcript yet.")
+            return
+        QApplication.clipboard().setText(text)
+        self.status_label.setText("Transcript copied to clipboard.")
 
     def export_one(self, kind):
         if self.current_id is None:
@@ -914,27 +1065,27 @@ class MainWindow(QMainWindow):
         if kind == "srt":
             content = srt_for_row(row)
             if not content:
-                QMessageBox.information(
-                    self, "SRT", "برای این فایل زمان معتبر از مدل دریافت نشده است؛ زمان ساختگی تولید نمی‌کنیم."
-                )
+                QMessageBox.information(self, "SRT unavailable", "The model did not return valid timing data. No synthetic timestamps were created.")
                 return
-            path, _ = QFileDialog.getSaveFileName(
-                self, "ذخیره زیرنویس", str(EXPORTS / (stem + ".srt")), "SubRip (*.srt)"
-            )
+            path, _ = QFileDialog.getSaveFileName(self, "Export subtitles", str(EXPORTS / (stem + ".srt")), "SubRip (*.srt)")
             if path:
                 Path(path).write_text(content, encoding="utf-8-sig")
             return
+
+        text = transcript_of(row)
+        if not text:
+            QMessageBox.information(self, "No transcript", "There is no transcript to export yet.")
+            return
         extension = ".txt" if kind == "txt" else ".docx"
-        path, _ = QFileDialog.getSaveFileName(
-            self, "ذخیره خروجی", str(EXPORTS / (stem + extension)),
-            "Text (*.txt)" if kind == "txt" else "Word (*.docx)"
-        )
+        file_filter = "Text file (*.txt)" if kind == "txt" else "Word document (*.docx)"
+        path, _ = QFileDialog.getSaveFileName(self, "Export clean transcript", str(EXPORTS / (stem + extension)), file_filter)
         if not path:
             return
         if kind == "txt":
-            Path(path).write_text(transcript_of(row), encoding="utf-8-sig")
+            Path(path).write_text(text, encoding="utf-8-sig")
         else:
             write_docx(Path(path), stem, [row])
+        self.status_label.setText("Clean transcript exported.")
 
     def export_session(self):
         session_id = self.current_session_id()
@@ -946,35 +1097,28 @@ class MainWindow(QMainWindow):
         c.close()
         rows = [row for row in rows if transcript_of(row).strip()]
         if not rows:
-            QMessageBox.information(self, "خروجی جلسه", "هنوز متنی برای خروجی وجود ندارد.")
+            QMessageBox.information(self, "No transcripts", "This session does not contain any completed transcript text.")
             return
-        folder = QFileDialog.getExistingDirectory(self, "پوشه خروجی جلسه", str(EXPORTS))
+
+        folder = QFileDialog.getExistingDirectory(self, "Choose export folder", str(EXPORTS))
         if not folder:
             return
         folder = Path(folder)
         base = safe_filename(session["name"])
-        text_parts = []
-        for row in rows:
-            text_parts.append(Path(row["path"]).name + "\n")
-            text_parts.append(transcript_of(row))
-            text_parts.append("\n\n")
-        (folder / (base + ".txt")).write_text("".join(text_parts), encoding="utf-8-sig")
+        combined_text = combine_transcripts([transcript_of(row) for row in rows])
+        (folder / (base + ".txt")).write_text(combined_text, encoding="utf-8-sig")
         write_docx(folder / (base + ".docx"), session["name"], rows)
 
+        # Subtitles are deliberately kept separate from clean TXT / Word transcripts.
         srt_folder = folder / (base + "_SRT")
         srt_folder.mkdir(exist_ok=True)
         srt_count = 0
         for row in rows:
             content = srt_for_row(row)
             if content:
-                (srt_folder / (safe_filename(Path(row["path"]).stem) + ".srt")).write_text(
-                    content, encoding="utf-8-sig"
-                )
+                (srt_folder / (safe_filename(Path(row["path"]).stem) + ".srt")).write_text(content, encoding="utf-8-sig")
                 srt_count += 1
-        QMessageBox.information(
-            self, "خروجی آماده شد",
-            f"فایل Word و TXT ساخته شدند. تعداد زیرنویس‌های دارای زمان معتبر: {srt_count}"
-        )
+        QMessageBox.information(self, "Export complete", f"Clean Word and TXT files were saved. Separate SRT files created: {srt_count}.")
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -991,6 +1135,8 @@ class MainWindow(QMainWindow):
             self.runner.stop()
             self.runner.wait()
         event.accept()
+
+
 
 
 def main():
