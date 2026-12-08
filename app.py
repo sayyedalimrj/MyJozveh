@@ -866,7 +866,8 @@ class MainWindow(QMainWindow):
         self.session_combo.blockSignals(True)
         self.session_combo.clear()
         for row in rows:
-            self.session_combo.addItem(row["name"], row["id"])
+            display_name = "My Sessions" if row["name"] == "جلسات من" else row["name"]
+            self.session_combo.addItem(display_name, row["id"])
         index = self.session_combo.findData(select_id)
         if index < 0 and self.session_combo.count():
             index = 0
@@ -1103,10 +1104,11 @@ class MainWindow(QMainWindow):
         if not folder:
             return
         folder = Path(folder)
-        base = safe_filename(session["name"])
+        session_name = "My Sessions" if session["name"] == "جلسات من" else session["name"]
+        base = safe_filename(session_name)
         combined_text = combine_transcripts([transcript_of(row) for row in rows])
         (folder / (base + ".txt")).write_text(combined_text, encoding="utf-8-sig")
-        write_docx(folder / (base + ".docx"), session["name"], rows)
+        write_docx(folder / (base + ".docx"), session_name, rows)
 
         # Subtitles are deliberately kept separate from clean TXT / Word transcripts.
         srt_folder = folder / (base + "_SRT")
